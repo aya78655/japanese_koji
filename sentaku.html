@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>故事成語クイズ（選択）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', 'Meiryo', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 20px;
+      padding: 32px 28px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      color: #4a3080;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 24px;
+    }
+
+    /* Progress */
+    .progress-bar-wrap {
+      background: #eee;
+      border-radius: 10px;
+      height: 8px;
+      margin-bottom: 8px;
+    }
+    .progress-bar-fill {
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      height: 100%;
+      border-radius: 10px;
+      transition: width 0.4s ease;
+    }
+    .progress-text {
+      text-align: right;
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 20px;
+    }
+
+    /* Question card */
+    .question-card {
+      background: #f7f4ff;
+      border-radius: 14px;
+      padding: 24px 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    .question-label {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+    .question-word {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: #4a3080;
+      margin-bottom: 6px;
+    }
+    .question-reading {
+      font-size: 0.95rem;
+      color: #888;
+      margin-bottom: 10px;
+    }
+    .question-meaning {
+      font-size: 0.9rem;
+      color: #555;
+      line-height: 1.5;
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    /* Hint */
+    .hint-btn {
+      background: none;
+      border: 1.5px dashed #aaa;
+      color: #888;
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: all 0.2s;
+    }
+    .hint-btn:hover { border-color: #764ba2; color: #764ba2; }
+    .hint-text {
+      font-size: 0.85rem;
+      color: #764ba2;
+      background: #f0eaff;
+      border-radius: 8px;
+      padding: 8px 14px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .hint-text.visible { display: block; }
+
+    /* Choices */
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .choice-btn {
+      background: #fff;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      padding: 14px 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #333;
+      font-weight: bold;
+      position: relative;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: #764ba2;
+      background: #f7f4ff;
+      transform: translateY(-2px);
+    }
+    .choice-btn.correct {
+      border-color: #22c55e;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+    .choice-btn.wrong {
+      border-color: #ef4444;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .choice-btn .choice-reading {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: normal;
+      color: #aaa;
+      margin-top: 2px;
+    }
+    .choice-btn.correct .choice-reading { color: #86efac; }
+    .choice-btn.wrong .choice-reading { color: #fca5a5; }
+
+    /* Feedback */
+    .feedback {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: bold;
+      min-height: 40px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .feedback.correct-fb { background: #f0fdf4; color: #15803d; }
+    .feedback.wrong-fb { background: #fef2f2; color: #b91c1c; }
+
+    /* Answer meaning */
+    .answer-meaning {
+      font-size: 0.85rem;
+      color: #555;
+      background: #f7f4ff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: none;
+      line-height: 1.6;
+    }
+    .answer-meaning.visible { display: block; }
+    .answer-meaning strong { color: #4a3080; }
+
+    /* Next button */
+    .next-btn {
+      display: block;
+      width: 100%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: none;
+    }
+    .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    /* Score screen */
+    .score-screen {
+      text-align: center;
+      display: none;
+    }
+    .score-emoji { font-size: 4rem; margin-bottom: 12px; }
+    .score-num {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #4a3080;
+      margin-bottom: 8px;
+    }
+    .score-msg {
+      font-size: 1rem;
+      color: #555;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+    .restart-btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 32px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .restart-btn:hover { opacity: 0.9; }
+    .score-breakdown {
+      margin: 16px 0 24px;
+      font-size: 0.85rem;
+      color: #888;
+      line-height: 1.8;
+    }
+
+    .choices.long { grid-template-columns: 1fr; }
+    .choices.long .choice-btn { font-size: 0.92rem; font-weight: normal; text-align: left; line-height: 1.5; padding: 12px 14px; }
+    .question-word.small { font-size: 1.15rem; line-height: 1.6; }
+    .answer-meaning .story { display:block; margin-top:8px; padding-top:8px; border-top:1px dashed #cbbdf0; color:#666; }
+    .score-breakdown { white-space: pre-line; }
+    .quiz-body { }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>📜 故事成語クイズ（選択）</h1>
+  <p class="subtitle">故事成語と意味を正しく結びつけよう！</p>
+
+  <div class="quiz-body" id="quizBody">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+    <div class="progress-text" id="progressText"></div>
+
+    <div class="question-card">
+      <div class="question-label" id="qLabel"></div>
+      <div class="question-word" id="qWord"></div>
+      <div class="question-reading" id="qReading"></div>
+    </div>
+
+    <div style="text-align:center; margin-bottom:10px;">
+      <button class="hint-btn" id="hintBtn" onclick="showHint()">💡 ヒントを見る</button>
+    </div>
+    <div class="hint-text" id="hintText"></div>
+
+    <div class="choices" id="choices"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <div class="answer-meaning" id="answerMeaning"></div>
+
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">次の問題へ →</button>
+  </div>
+
+  <div class="score-screen" id="scoreScreen">
+    <div class="score-emoji" id="scoreEmoji"></div>
+    <div class="score-num" id="scoreNum"></div>
+    <div class="score-msg" id="scoreMsg"></div>
+    <div class="score-breakdown" id="scoreBreakdown"></div>
+    <button class="restart-btn" onclick="restartQuiz()">もう一度やる 🔄</button>
+  </div>
+
+  <a href="index.html" style="display:block; text-align:center; margin-top:18px; font-size:0.85rem; color:#764ba2;">🏠 トップにもどる</a>
+</div>
+
+<script>
+const allIdioms = [
+  { word: '泣いて馬謖を斬る', reading: 'ないてばしょくをきる',
+    meaning: '規律を守るためには、愛する者をもやむを得ず処分すること。',
+    hint: '三国時代、蜀の諸葛孔明が、命令に背いた部下を処分した話。',
+    story: '蜀の諸葛孔明は部下の馬謖をかわいがっていたが、魏との戦いで馬謖が命令に背いて負けたため、泣きながら処分した。' },
+  { word: '傍若無人', reading: 'ぼうじゃくぶじん',
+    meaning: 'そばに人がいるのに、まるでだれもいないかのように勝手にふるまうこと。',
+    hint: '「傍らに人無きが若し」という言葉から。',
+    story: '秦王政（のちの始皇帝）の暗殺に失敗した燕の荊軻が、周りを気にせず酒を飲み、歌って友人と楽しんだという話。' },
+  { word: '矛盾', reading: 'むじゅん',
+    meaning: '前に言ったことと後で言ったことのつじつまが合わないこと。',
+    hint: '「どんな盾も突き通す矛」と「どんな矛も防ぐ盾」を売る人の話。',
+    story: '楚の国で矛と盾を売る人が両方を自慢した。客に「その矛でその盾を突いたらどうなる？」と聞かれ、答えられなかった。' },
+  { word: '塞翁が馬', reading: 'さいおうがうま',
+    meaning: '人生の幸・不幸、吉凶・禍福は予測できないこと。',
+    hint: '「人間万事○○○○○」ともいう。国境の近くに住む老人の話。',
+    story: '老人の馬が逃げたが良い馬を連れて戻り、その馬から息子が落ちて骨を折ったが、そのおかげで戦争に行かずにすんだ。（『淮南子』）' },
+  { word: '出藍の誉れ', reading: 'しゅつらんのほまれ',
+    meaning: '弟子が師匠よりもすぐれていること。',
+    hint: '「青は藍より出でて藍より青し」という荀子の言葉から。',
+    story: '青色は藍草からとるが、もとの藍よりも青い。学問も続ければ師をこえられる、という荀子の言葉による。' },
+  { word: '推敲', reading: 'すいこう',
+    meaning: '文章や詩を、あれこれ直して最もよい言葉を探し、すぐれたものにすること。',
+    hint: '唐の詩人が「推す」と「敲く」のどちらがよいか迷った話。',
+    story: '唐の詩人の賈島が「僧は推す月下の門」の「推す」を「敲く」にするか迷い、韓愈に相談すると「敲く」がよいと答えた。' },
+  { word: '他山の石', reading: 'たざんのいし',
+    meaning: '自分の向上に役立てることができる他人の言動。',
+    hint: 'ほかの山から出るつまらない石でも、玉をみがくのに役立つ。',
+    story: '中国最古の詩集『詩経』の「他山の石、以て玉を攻むべし」による。' },
+  { word: '蛇足', reading: 'だそく',
+    meaning: '不必要なことをすること。よけいなもの。',
+    hint: '蛇の絵を早くかく競争の話。',
+    story: '楚の国で蛇の絵の早がき競争をした。一番の者が余裕を見せて足までかいたため、「蛇に足はない」と負けになった。' },
+  { word: '白眼', reading: 'はくがん',
+    meaning: '冷たい心で人を見る目つき。（「白眼視」）',
+    hint: '気に入らない人を白目がちに、好きな人を黒目がちに迎えた人の話。',
+    story: '三国時代末の阮籍は、形式ばかりの人物には白目がちの目で、気に入った人物は黒目がちの「青眼」で迎えた。' },
+  { word: '玉石混淆', reading: 'ぎょくせきこんこう',
+    meaning: 'よいものと悪いものとが入り混じり、区別のつかないこと。',
+    hint: '宝石と、ただの石とがまざっているようす。',
+    story: '晋の葛洪が、すぐれた人物が現れず本物と偽物が逆になり、宝と石がまぜこぜだと時勢をなげいた。' },
+  { word: '漁夫の利', reading: 'ぎょふのり',
+    meaning: '両者が争っている間に、第三者が利益を横取りしてしまうこと。',
+    hint: 'シギと貝が争っている話。',
+    story: 'シギと貝が互いに離さず争っているところに漁師が来て、両方をつかまえた。燕の蘇代がこの話で趙の王に戦争を思いとどまらせた。' },
+  { word: '蛍雪の功', reading: 'けいせつのこう',
+    meaning: '苦労しながら学問をし、成功すること。',
+    hint: '貧しくて灯油が買えず、虫の光や雪明かりで勉強した二人の話。',
+    story: '東晋の車胤は蛍の光で、孫康は窓辺の雪明かりで読書をし、二人とも出世した。' },
+  { word: '五十歩百歩', reading: 'ごじっぽひゃっぽ',
+    meaning: '少しの違いはあるが、本質的には変わりがないということ。',
+    hint: '戦いで逃げた兵どうしの話。',
+    story: '五十歩逃げた兵が百歩逃げた兵を臆病だと笑っても、逃げたことは同じ。孟子が梁の恵王に説いたたとえ。' },
+  { word: '圧巻', reading: 'あっかん',
+    meaning: '書物や劇などの中で、もっともすぐれた部分や場面。',
+    hint: '「巻」は答案のこと。昔の役人の採用試験の話。',
+    story: '昔の中国の役人の試験（科挙）で、もっともよい答案をいちばん上に置いたことから。' },
+  { word: '臥薪嘗胆', reading: 'がしんしょうたん',
+    meaning: '目的をとげるために、長いあいだ苦労をかさねること。',
+    hint: '薪の上に寝たり、苦い胆をなめたりした王たちの話。',
+    story: '呉王夫差は父の仇を忘れないよう薪の上に寝て越を破った。負けた越王勾践は苦い胆をなめて屈辱を忘れず、のちに呉をほろぼした。' },
+  { word: '画竜点睛', reading: 'がりょうてんせい',
+    meaning: '最後に大切な部分に手を加えて、仕上げをすること。',
+    hint: '壁にかいた竜に、最後に「ひとみ」を入れた話。',
+    story: '梁の名画家・張僧繇が壁の竜にひとみをかき入れると、竜が本物になって天にのぼった。「画竜点睛を欠く」ともいう。' },
+  { word: '完璧', reading: 'かんぺき',
+    meaning: '完全で欠点のないこと。借りたものなどを無傷で返すこと。',
+    hint: '「璧」はドーナツ形の宝石のこと。',
+    story: '戦国時代、趙の藺相如が使者として秦に出かけ、宝の璧を無事に守って帰国した話による。' },
+  { word: '杞憂', reading: 'きゆう',
+    meaning: 'あれこれと無用の心配をすること。取り越し苦労。',
+    hint: '「天が落ちてきたらどうしよう」と心配した男の話。',
+    story: '杞の国の心配性な男が、天が落ちてきたらどうしようと夜も眠れず、食事ものどを通らなかった。' },
+];
+
+const QUESTION_COUNT = 15;
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+let results = [];
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildQuestions() {
+  // 各故事成語 → 2種類の問題（言葉→意味 / 意味→言葉）
+  let qs = [];
+  for (const item of allIdioms) {
+    qs.push({ type: 'toMeaning', item });
+    qs.push({ type: 'toWord', item });
+  }
+  // 同じ故事成語が続けて出ないよう、1語につき1問だけ選ぶ
+  shuffle(qs);
+  const used = new Set();
+  const picked = [];
+  for (const q of qs) {
+    if (used.has(q.item.word)) continue;
+    used.add(q.item.word);
+    picked.push(q);
+    if (picked.length >= QUESTION_COUNT) break;
+  }
+  return picked;
+}
+
+function getWrongChoices(correctWord, count) {
+  const pool = allIdioms.filter(w => w.word !== correctWord);
+  return shuffle([...pool]).slice(0, count);
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+  const total = questions.length;
+
+  document.getElementById('progressBar').style.width = ((current / total) * 100) + '%';
+  document.getElementById('progressText').textContent = `${current + 1} / ${total} 問`;
+
+  const qLabel = document.getElementById('qLabel');
+  const qWord = document.getElementById('qWord');
+  const qReading = document.getElementById('qReading');
+  const choicesEl = document.getElementById('choices');
+
+  if (q.type === 'toMeaning') {
+    qLabel.textContent = 'この故事成語の意味は？';
+    qWord.textContent = q.item.word;
+    qWord.className = 'question-word';
+    qReading.textContent = `（${q.item.reading}）`;
+    qReading.style.display = '';
+    choicesEl.className = 'choices long';
+  } else {
+    qLabel.textContent = 'この意味の故事成語は？';
+    qWord.textContent = q.item.meaning;
+    qWord.className = 'question-word small';
+    qReading.textContent = '';
+    qReading.style.display = 'none';
+    choicesEl.className = 'choices';
+  }
+
+  // Hint
+  document.getElementById('hintBtn').style.display = '';
+  document.getElementById('hintText').textContent = q.type === 'toMeaning'
+    ? `ヒント：${q.item.hint}`
+    : `ヒント：${q.item.hint}（読みは「${q.item.reading}」）`;
+  document.getElementById('hintText').classList.remove('visible');
+
+  // Choices: correct + 3 wrong
+  const wrongs = getWrongChoices(q.item.word, 3);
+  const choices = shuffle([q.item, ...wrongs]);
+
+  choicesEl.innerHTML = '';
+  for (const ch of choices) {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.dataset.word = ch.word;
+    if (q.type === 'toMeaning') {
+      btn.textContent = ch.meaning;
+    } else {
+      btn.innerHTML = `${ch.word}<span class="choice-reading">（${ch.reading}）</span>`;
+    }
+    btn.onclick = () => checkAnswer(ch.word, q.item.word, btn);
+    choicesEl.appendChild(btn);
+  }
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('answerMeaning').classList.remove('visible');
+  document.getElementById('nextBtn').style.display = 'none';
+}
+
+function showHint() {
+  document.getElementById('hintText').classList.add('visible');
+  document.getElementById('hintBtn').style.display = 'none';
+}
+
+function checkAnswer(selected, correct, btn) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const feedback = document.getElementById('feedback');
+  const answerMeaning = document.getElementById('answerMeaning');
+
+  if (selected === correct) {
+    score++;
+    btn.classList.add('correct');
+    feedback.textContent = '⭕ 正解！すばらしい！';
+    feedback.className = 'feedback correct-fb';
+    results.push(true);
+  } else {
+    btn.classList.add('wrong');
+    allBtns.forEach(b => {
+      if (b.dataset.word === correct) b.classList.add('correct');
+    });
+    feedback.textContent = q.type === 'toWord'
+      ? `❌ 不正解… 正解は「${correct}」でした`
+      : '❌ 不正解… 緑色が正しい意味です';
+    feedback.className = 'feedback wrong-fb';
+    results.push(false);
+  }
+
+  answerMeaning.innerHTML =
+    `<strong>「${q.item.word}」（${q.item.reading}）</strong>とは…<br>${q.item.meaning}` +
+    `<span class="story">📖 由来：${q.item.story}</span>`;
+  answerMeaning.classList.add('visible');
+
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.style.display = 'block';
+  nextBtn.textContent = current + 1 < questions.length ? '次の問題へ →' : '結果を見る 🎉';
+
+  document.getElementById('hintBtn').style.display = 'none';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showScore();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showScore() {
+  document.getElementById('quizBody').style.display = 'none';
+  const screen = document.getElementById('scoreScreen');
+  screen.style.display = 'block';
+
+  const total = questions.length;
+  const pct = Math.round((score / total) * 100);
+
+  let emoji, msg;
+  if (pct === 100) { emoji = '🏆'; msg = '全問正解！完璧です！故事成語マスターですね！'; }
+  else if (pct >= 80) { emoji = '🌟'; msg = `${pct}点！よくできました！あと少しで満点です。`; }
+  else if (pct >= 60) { emoji = '👍'; msg = `${pct}点！なかなか良いです。もう一度挑戦してみよう！`; }
+  else if (pct >= 40) { emoji = '📖'; msg = `${pct}点。由来のお話を確認してもう一度チャレンジ！`; }
+  else { emoji = '💪'; msg = `${pct}点。難しかったですね。復習してまた挑戦しよう！`; }
+
+  document.getElementById('scoreEmoji').textContent = emoji;
+  document.getElementById('scoreNum').textContent = `${score} / ${total} 問正解（${pct}点）`;
+  document.getElementById('scoreMsg').textContent = msg;
+
+  const breakdown = questions.map((q, i) => {
+    const mark = results[i] ? '⭕' : '❌';
+    return `${mark} ${q.item.word}（${q.item.reading}）`;
+  }).join('\n');
+  document.getElementById('scoreBreakdown').textContent = breakdown;
+}
+
+function restartQuiz() {
+  score = 0;
+  current = 0;
+  results = [];
+  questions = buildQuestions();
+  document.getElementById('scoreScreen').style.display = 'none';
+  document.getElementById('quizBody').style.display = 'block';
+  renderQuestion();
+}
+
+// Start
+questions = buildQuestions();
+renderQuestion();
+</script>
+</body>
+</html>
